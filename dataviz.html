@@ -2,17 +2,23 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.8.25">
+<meta name="generator" content="quarto-1.10.18">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
 <title>Dataviz – Joe Corra</title>
 <style>
-code{white-space: pre-wrap;}
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
 span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: min(4vw, 1.5em);}
-div.column{flex: auto; overflow-x: auto;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
 div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
 ul.task-list{list-style: none;}
 ul.task-list li input[type="checkbox"] {
@@ -33,15 +39,14 @@ ul.task-list li input[type="checkbox"] {
 <link href="./images/favicon.png" rel="icon" type="image/png">
 <script src="site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
-<script src="site_libs/quarto-html/axe/axe-check.js" type="module"></script>
 <script src="site_libs/quarto-html/popper.min.js"></script>
 <script src="site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="site_libs/quarto-html/anchor.min.js"></script>
 <link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-7b89279ff1a6dce999919e0e67d4d9ec.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-90ad26b1a90257e2bc5b51b3845a7a7f.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-74176ba757c01b29aa9bf010aa204575.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -82,8 +87,6 @@ ul.task-list li input[type="checkbox"] {
     <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
-    <a href="./index.html" class="navbar-brand navbar-brand-logo">
-    </a>
     <a class="navbar-brand" href="./index.html">
     <span class="navbar-title">Joe Corra</span>
     </a>
@@ -109,10 +112,6 @@ ul.task-list li input[type="checkbox"] {
   <li class="nav-item">
     <a class="nav-link" href="./publications.html"> 
 <span class="menu-text">Publications</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="./technical_writing.html"> 
-<span class="menu-text">Technical Writing</span></a>
   </li>  
   <li class="nav-item">
     <a class="nav-link" href="./cv.html"> 
@@ -168,6 +167,19 @@ ul.task-list li input[type="checkbox"] {
 <div class="dataviz-grid">
 
   <div class="dataviz-card">
+    <span class="project-tag">Interactive · Quarto dashboard</span>
+    <h4 class="anchored">HFCs under the AIM Act and the Kigali Amendment</h4>
+    <p>
+      Multi-tab dashboard covering the 18 HFCs regulated under the AIM Act:
+      global warming potentials across IPCC reports, end uses, blends,
+      production pathways, and phasedown schedules.
+    </p>
+    <div class="card-links">
+      <a href="dataviz/hfc_dashboard.html" target="_blank">Open dashboard →</a>
+    </div>
+  </div>
+
+  <div class="dataviz-card">
     <a href="dataviz/hfc_gwp_dotplot.png" target="_blank" class="dataviz-thumb">
       <img src="dataviz/hfc_gwp_dotplot.png" alt="Dot plot of global warming potential values for the 18 AIM Act-regulated HFCs, grouped by primary use">
     </a>
@@ -209,18 +221,6 @@ ul.task-list li input[type="checkbox"] {
     </p>
     <div class="card-links">
       <a href="dataviz/ghgi_tree_energy.html" target="_blank">Open interactive →</a>
-    </div>
-  </div>
-
-  <div class="dataviz-card">
-    <span class="project-tag">Interactive · HTML</span>
-    <h4 class="anchored">18 Regulated HFCs</h4>
-    <p>
-      Infographic profiling the 18 HFCs regulated under the AIM Act / Kigali
-      Amendment, with GWP values and end-use context for each substance.
-    </p>
-    <div class="card-links">
-      <a href="dataviz/hfc_infographic.html" target="_blank">Open interactive →</a>
     </div>
   </div>
 
