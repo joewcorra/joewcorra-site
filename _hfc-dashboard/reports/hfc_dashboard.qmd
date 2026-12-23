@@ -1,0 +1,681 @@
+---
+title: "HFCs under the AIM Act and the Kigali Amendment"
+---
+
+```{r}
+#| label: setup
+#| include: false
+
+# ---- Packages ----
+
+library(tidyverse)
+library(bslib)
+library(htmltools)
+
+source("R/hfc_helpers.R")
+source("R/hfc_theme.R")
+
+# ---- Read data ----
+
+substances <- read_csv("data-raw/hfc_substances.csv", show_col_types = FALSE)
+uses <- read_csv("data-raw/hfc_uses.csv", show_col_types = FALSE)
+blends <- read_csv("data-raw/hfc_blends.csv", show_col_types = FALSE)
+schedules <- read_csv("data-raw/hfc_phasedown_schedules.csv", show_col_types = FALSE)
+sources <- read_csv("data-raw/hfc_sources.csv", show_col_types = FALSE)
+
+# Two rows have unquoted commas in the first field, e.g. "(1,1,1,2-Tetrafluoroethane)",
+# so quote that field before parsing
+feedstocks_raw <- read_lines("data-raw/hfc_feedstocks.csv") |>
+  str_replace("^([^\",(]*(?:\\([^)]*\\))?),", "\"\\1\",") |>
+  I() |>
+  read_csv(show_col_types = FALSE)
+
+# ---- Lookup tables ----
+
+EVIDENCE_LABELS <- c(
+  checked = "Matches a source reviewed for this dashboard",
+  unchecked = "Consistent with industry knowledge but not looked up",
+  `none found` = "No use found in the sources reviewed"
+)
+
+REPORT_LABELS <- c(
+  gwp_ar4 = "AR4 (AIM Act)",
+  gwp_ar5 = "AR5",
+  gwp_ar6 = "AR6"
+)
+
+PATHWAY_ROLES <- c(
+  feedstock = "Feedstock",
+  catalysts = "Catalysts",
+  intermediate_products = "Intermediate products",
+  co_products = "Co-products",
+  byproducts = "Byproducts"
+)
+
+PATHWAY_CHIP_CLASS <- c(
+  feedstock = "chip-feedstock",
+  catalysts = "chip-neutral",
+  intermediate_products = "chip-neutral",
+  co_products = "chip-coproduct",
+  byproducts = "chip-byproduct"
+)
+
+# ---- Substances with their primary use ----
+
+primary_uses <- uses |>
+  filter(role == "primary") |>
+  select(hfc, use_category, detail, evidence)
+
+substances_full <- substances |>
+  left_join(primary_uses, by = "hfc") |>
+  mutate(
+    use_category = factor(use_category, levels = USE_ORDER),
+    gwp_color = map_gwp_to_color(gwp_ar4)
+  )
+
+# ---- GWPs in long form ----
+
+gwp_long <- substances |>
+  select(hfc, gwp_ar4, gwp_ar5, gwp_ar6) |>
+  pivot_longer(starts_with("gwp_"), names_to = "report", values_to = "gwp") |>
+  mutate(report = factor(REPORT_LABELS[report], levels = REPORT_LABELS))
+
+# ---- Production pathways ----
+
+pathways_wide <- feedstocks_raw |>
+  rename_with(\(x) x |> str_to_lower() |> str_replace_all("[^a-z0-9]+", "_")) |>
+  mutate(
+    source_label = str_extract(final_product, "^\\S+"),
+    hfc = str_remove(source_label, "(?<=\\d)b$")
+  ) |>
+  left_join(select(substances, hfc, chemical_name), by = "hfc")
+
+pathways_long <- pathways_wide |>
+  select(hfc, all_of(names(PATHWAY_ROLES))) |>
+  pivot_longer(-hfc, names_to = "role", values_to = "item") |>
+  separate_longer_delim(item, delim = ";") |>
+  mutate(item = str_squish(item)) |>
+  filter(item != "None") |>
+  mutate(
+    role = factor(role, levels = names(PATHWAY_ROLES)),
+    chip_class = str_c(
+      PATHWAY_CHIP_CLASS[as.character(role)],
+      case_when(
+        item %in% substances$hfc ~ " chip-regulated",
+        str_detect(item, "^(CFC|HCFC)-") ~ " chip-ods",
+        .default = ""
+      )
+    )
+  )
+
+n_routes <- n_distinct(pathways_wide$hfc)
+
+n_chromium_routes <- pathways_long |>
+  filter(role == "catalysts", str_detect(item, "Cr2O3")) |>
+  distinct(hfc) |>
+  nrow()
+
+n_hcl_routes <- pathways_long |>
+  filter(role == "byproducts", item == "HCl") |>
+  distinct(hfc) |>
+  nrow()
+```
+
+# Overview
+
+## Row {.flow}
+
+```{r}
+#| content: valuebox
+#| title: "Regulated substances"
+
+list(icon = "collection", color = "primary", value = nrow(substances))
+```
+
+```{r}
+#| content: valuebox
+#| title: "Highest exchange value (AR4)"
+
+top <- slice_max(substances, gwp_ar4, n = 1)
+list(
+  icon = "thermometer-high",
+  color = "danger",
+  value = str_c(scales::comma(top$gwp_ar4), " (", str_replace_all(top$hfc, "-", "\u2011"), ")")
+)
+```
+
+```{r}
+#| content: valuebox
+#| title: "Lowest exchange value (AR4)"
+
+low <- slice_min(substances, gwp_ar4, n = 1)
+list(
+  icon = "thermometer-low",
+  color = "info",
+  value = str_c(scales::comma(low$gwp_ar4), " (", str_replace_all(low$hfc, "-", "\u2011"), ")")
+)
+```
+
+```{r}
+#| content: valuebox
+#| title: "With production pathway data"
+
+list(
+  icon = "diagram-3",
+  color = "warning",
+  value = str_c(n_routes, " of ", nrow(substances))
+)
+```
+
+## Row {.flow}
+
+```{r}
+#| title: "Ranked by exchange value, grouped by primary use"
+#| width: 62%
+
+ranked <- substances_full |>
+  mutate(hfc = fct_reorder(hfc, gwp_ar4))
+
+ranked_plot <- ggplot(ranked, aes(x = gwp_ar4, y = hfc)) +
+  geom_segment(
+    aes(x = 40, xend = gwp_ar4, yend = hfc, colour = gwp_color),
+    linewidth = 0.7,
+    alpha = 0.55
+  ) +
+  geom_point(aes(colour = gwp_color), size = 3.4) +
+  geom_text(
+    aes(label = scales::comma(gwp_ar4)),
+    hjust = -0.3,
+    size = 3,
+    colour = HFC_COLORS[["sky_dim"]],
+    family = HFC_FONT
+  ) +
+  facet_grid(
+    use_category ~ .,
+    scales = "free_y",
+    space = "free_y",
+    switch = "y",
+    labeller = label_wrap_gen(16)
+  ) +
+  scale_colour_identity() +
+  scale_x_log10(
+    limits = c(40, 60000),
+    breaks = c(100, 300, 1000, 3000, 10000),
+    labels = scales::label_comma()
+  ) +
+  labs(x = "Exchange value (100-year GWP, AR4), log scale", y = NULL) +
+  theme_hfc()
+
+plot_to_svg(ranked_plot, width = 8.5, height = 7.4, id = "svg-ranked")
+```
+
+### About this dashboard {width=38%}
+
+The American Innovation and Manufacturing (AIM) Act of 2020 regulates `r nrow(substances)` hydrofluorocarbons (HFCs), and the Kigali Amendment to the Montreal Protocol phases down the same group internationally. For each substance, this dashboard brings together its main uses, its global warming potential (GWP, the carbon dioxide equivalent, or CO2e, factor), and, where data are available, how it is made.
+
+The AIM Act's "exchange values" are the 100-year GWPs from the Intergovernmental Panel on Climate Change (IPCC) Fourth Assessment Report (AR4, 2007). The CO2e factors page also shows the Fifth (AR5) and Sixth (AR6) Assessment Report values, so you can see how much the factors shift between reports.
+
+The exchange values span a factor of about `r round(max(substances$gwp_ar4) / min(substances$gwp_ar4))` from lowest to highest. Because each ton of an HFC counts as its exchange value in tons of CO2e, that spread matters more for climate impact than the physical amounts alone.
+
+Small dots on the Uses page show how well each use has been checked: a filled teal dot means it matches a source reviewed for this dashboard, an open dot means it is consistent with industry knowledge but was not looked up, and a red dot means no use was found.
+
+# Uses
+
+## Row {.flow}
+
+```{r}
+#| title: "Which substances serve which uses"
+#| width: 40%
+
+hfc_order <- substances_full |>
+  arrange(use_category, desc(gwp_ar4)) |>
+  pull(hfc)
+
+use_matrix <- uses |>
+  mutate(
+    use_category = factor(use_category, levels = USE_ORDER),
+    hfc = factor(hfc, levels = rev(hfc_order))
+  )
+
+matrix_plot <- ggplot(use_matrix, aes(x = use_category, y = hfc, fill = role)) +
+  geom_tile(width = 0.86, height = 0.78) +
+  scale_fill_manual(
+    values = c(primary = HFC_COLORS[["sky"]], secondary = HFC_COLORS[["steel"]]),
+    labels = c(primary = "Primary use", secondary = "Secondary use"),
+    name = NULL
+  ) +
+  scale_x_discrete(
+    position = "top",
+    drop = FALSE,
+    labels = scales::label_wrap(12),
+    guide = guide_axis(n.dodge = 2)
+  ) +
+  labs(x = NULL, y = NULL) +
+  theme_hfc() +
+  theme(
+    panel.grid.major.x = element_blank(),
+    axis.text.x = element_text(size = 8.5, vjust = 0)
+  )
+
+plot_to_svg(matrix_plot, width = 5.6, height = 6.8, id = "svg-matrix")
+```
+
+```{r}
+#| title: "Substances by primary use"
+#| width: 60%
+
+# One section per primary use category, one card per substance
+make_substance_card <- function(hfc, formula, chemical_name, gwp_ar4, gwp_color,
+                                detail, evidence, ...) {
+  also_uses <- uses |>
+    filter(hfc == !!hfc, role == "secondary")
+
+  also_items <- pmap(
+    also_uses,
+    \(use_category, detail, ...) tags$li(
+      tags$span(class = "also-cat", use_category),
+      str_c(": ", detail)
+    )
+  )
+
+  card(
+    class = "substance-card",
+    style = str_c("--tint: ", gwp_color),
+    card_body(
+      div(
+        class = "sc-top",
+        span(class = "sc-name", hfc),
+        span(class = "sc-gwp", scales::comma(gwp_ar4))
+      ),
+      div(class = "sc-formula", HTML(add_subscripts(formula))),
+      div(
+        class = "sc-use",
+        detail,
+        span(
+          class = str_c("ev ev-", str_replace(evidence, " ", "-")),
+          title = EVIDENCE_LABELS[[evidence]]
+        )
+      ),
+      tags$ul(class = "sc-also", also_items)
+    )
+  )
+}
+
+use_sections <- substances_full |>
+  arrange(use_category, desc(gwp_ar4)) |>
+  group_split(use_category) |>
+  map(\(group) tagList(
+    tags$h4(
+      class = "use-heading",
+      as.character(group$use_category[[1]]),
+      span(class = "use-count", str_c(nrow(group), " substances"))
+    ),
+    layout_column_wrap(
+      width = "215px",
+      fixed_width = TRUE,
+      !!!pmap(group, make_substance_card)
+    )
+  ))
+
+div(class = "card-stack", use_sections)
+```
+
+# CO2e factors
+
+## Row {.flow}
+
+```{r}
+#| title: "100-year GWP by assessment report (metric tons of CO2e per metric ton of gas)"
+#| width: 66%
+
+gwp_table <- substances_full |>
+  arrange(desc(gwp_ar4)) |>
+  transmute(
+    Substance = map2(
+      hfc,
+      gwp_color,
+      \(name, color) tagList(
+        span(class = "swatch", style = str_c("background:", color)),
+        name
+      )
+    ),
+    Formula = map(formula, \(x) HTML(add_subscripts(x))),
+    `AR4 (AIM Act)` = scales::comma(gwp_ar4),
+    AR5 = scales::comma(gwp_ar5),
+    AR6 = scales::comma(gwp_ar6),
+    `AR4 to AR6` = scales::percent(
+      gwp_ar6 / gwp_ar4 - 1,
+      accuracy = 1,
+      style_positive = "plus"
+    ),
+    `Lifetime (years)` = scales::number(lifetime_years_ar5, accuracy = 0.1)
+  )
+
+html_table(gwp_table, class = "hfc-table num-cols")
+```
+
+```{r}
+#| title: "Change from the AIM Act (AR4) values"
+#| width: 34%
+
+hfc_by_ar4 <- substances |>
+  arrange(desc(gwp_ar4)) |>
+  pull(hfc)
+
+later_reports <- REPORT_LABELS[c("gwp_ar5", "gwp_ar6")]
+
+report_colors <- setNames(unname(HFC_COLORS[c("steel", "violet")]), later_reports)
+report_shapes <- setNames(c(18, 17), later_reports)
+
+change_long <- substances |>
+  select(hfc, gwp_ar4, gwp_ar5, gwp_ar6) |>
+  pivot_longer(c(gwp_ar5, gwp_ar6), names_to = "report", values_to = "gwp") |>
+  mutate(
+    report = factor(REPORT_LABELS[report], levels = later_reports),
+    change = gwp / gwp_ar4 - 1,
+    hfc = factor(hfc, levels = rev(hfc_by_ar4))
+  )
+
+change_plot <- ggplot(change_long, aes(x = change, y = hfc)) +
+  geom_vline(xintercept = 0, colour = HFC_COLORS[["sky_dim"]], linewidth = 0.5) +
+  geom_line(aes(group = hfc), colour = "#DCE8F044", linewidth = 0.6) +
+  geom_point(aes(colour = report, shape = report), size = 2.9) +
+  scale_colour_manual(values = report_colors, name = NULL) +
+  scale_shape_manual(values = report_shapes, name = NULL) +
+  scale_x_continuous(
+    breaks = seq(-0.6, 0.6, by = 0.2),
+    labels = scales::label_percent(style_positive = "plus")
+  ) +
+  labs(x = "Change in 100-year GWP relative to AR4 (the vertical line)", y = NULL) +
+  theme_hfc()
+
+plot_to_svg(change_plot, width = 6, height = 7.2, id = "svg-change")
+```
+
+## Row {.flow}
+
+```{r}
+#| title: "CO2e factors for common refrigerant blends"
+#| width: 62%
+
+# Mass-weighted GWP of each blend
+blend_gwps <- blends |>
+  left_join(substances, by = "hfc") |>
+  summarise(
+    Composition = str_c(hfc, " ", mass_percent, "%", collapse = "; "),
+    across(c(gwp_ar4, gwp_ar5, gwp_ar6), \(x) sum(x * mass_percent) / 100),
+    .by = c(blend, typical_use)
+  ) |>
+  transmute(
+    Blend = blend,
+    Composition,
+    `AR4` = scales::comma(gwp_ar4, accuracy = 1),
+    `AR5` = scales::comma(gwp_ar5, accuracy = 1),
+    `AR6` = scales::comma(gwp_ar6, accuracy = 1),
+    `Typical use` = typical_use
+  )
+
+html_table(blend_gwps)
+```
+
+### How to read these factors {width=38%}
+
+A GWP says how many metric tons of carbon dioxide would trap the same amount of heat over 100 years as one metric ton of the gas. Releasing 1 metric ton of HFC-134a therefore counts as `r scales::comma(substances$gwp_ar4[substances$hfc == "HFC-134a"])` metric tons of CO2e under AR4, but `r scales::comma(substances$gwp_ar6[substances$hfc == "HFC-134a"])` under AR6.
+
+A blend's factor is the mass-weighted average of its components. For example, R-410A is half HFC-32 and half HFC-125 by mass, so its AR4 factor is the average of 675 and 3,500, or `r scales::comma((675 + 3500) / 2, accuracy = 1)`.
+
+Lifetimes are from the IPCC's Fifth Assessment Report. A long lifetime, such as the 222 years for HFC-23 or the 242 years for HFC-236fa, means the gas keeps trapping heat for centuries after release.
+
+# Production pathways
+
+## Row {.flow}
+
+```{r}
+#| content: valuebox
+#| title: "Substances with pathway data"
+
+list(
+  icon = "diagram-3",
+  color = "warning",
+  value = str_c(n_routes, " of ", nrow(substances))
+)
+```
+
+```{r}
+#| content: valuebox
+#| title: "Routes using chromium oxide (Cr2O3) catalysts"
+
+list(
+  icon = "fire",
+  color = "primary",
+  value = str_c(n_chromium_routes, " of ", n_routes)
+)
+```
+
+```{r}
+#| content: valuebox
+#| title: "Routes releasing hydrogen chloride (HCl)"
+
+list(
+  icon = "droplet",
+  color = "danger",
+  value = str_c(n_hcl_routes, " of ", n_routes)
+)
+```
+
+## Row {.flow}
+
+```{r}
+#| title: "Key to the pathway cards"
+
+div(
+  class = "card-stack",
+  div(
+    class = "legend-row",
+    make_chip("Feedstock", "chip-feedstock"),
+    make_chip("Catalyst or intermediate", "chip-neutral"),
+    make_chip("Co-product", "chip-coproduct"),
+    make_chip("Byproduct", "chip-byproduct"),
+    make_chip("Also regulated as an HFC", "chip-neutral chip-regulated"),
+    make_chip("Ozone-depleting (CFC or HCFC)", "chip-neutral chip-ods")
+  ),
+  p(
+    class = "fine-print",
+    "Pathway data cover only the substances in the supplied file, so most of the",
+    str_c(nrow(substances), " regulated substances"),
+    "have no card yet. Where a co-product or byproduct is itself one of the",
+    "regulated HFCs, it carries an outline."
+  )
+)
+```
+
+## Row {.flow}
+
+```{r}
+#| title: "Feedstocks, catalysts, and releases by substance"
+
+pathway_cards <- pmap(
+  pathways_wide,
+  \(hfc, source_label, chemical_name, manufacturing_processes, ...) {
+    field_blocks <- pathways_long |>
+      filter(hfc == !!hfc) |>
+      group_split(role) |>
+      map(\(group) div(
+        class = "pw-field",
+        div(class = "pw-label", PATHWAY_ROLES[[as.character(group$role[[1]])]]),
+        map2(group$item, group$chip_class, make_chip)
+      ))
+
+    relabel_note <- case_when(
+      source_label != hfc ~ str_c("Listed as \"", source_label, "\" in the source file."),
+      .default = ""
+    )
+
+    card(
+      class = "pathway-card",
+      card_header(
+        span(class = "pw-name", hfc),
+        span(class = "pw-chem", chemical_name)
+      ),
+      card_body(
+        field_blocks,
+        p(class = "pw-note", relabel_note),
+        p(class = "pw-process", manufacturing_processes)
+      )
+    )
+  }
+)
+
+layout_column_wrap(width = "330px", !!!pathway_cards)
+```
+
+# Phasedown
+
+## Row {.flow}
+
+```{r}
+#| title: "Required reduction from baseline, by schedule"
+#| width: 60%
+
+schedule_path <- schedules |>
+  reframe(
+    year = 2018:2050,
+    reduction = approx(
+      x = start_year,
+      y = reduction_percent,
+      xout = year,
+      method = "constant",
+      yleft = 0,
+      rule = 2
+    )$y,
+    .by = schedule
+  ) |>
+  mutate(schedule = factor(schedule, levels = unique(schedules$schedule)))
+
+schedule_colors <- setNames(
+  unname(HFC_COLORS[c("amber", "sky", "teal", "violet")]),
+  levels(schedule_path$schedule)
+)
+
+schedule_linetypes <- setNames(
+  c("solid", "22", "solid", "solid"),
+  levels(schedule_path$schedule)
+)
+
+# Draw the thick AIM Act line first; the thinner Kigali lines sit on top of it
+schedule_plot <- ggplot(
+  schedule_path,
+  aes(x = year, y = reduction, colour = schedule, linetype = schedule)
+) +
+  geom_step(
+    data = filter(schedule_path, schedule == "AIM Act (United States)"),
+    linewidth = 2.6
+  ) +
+  geom_step(
+    data = filter(schedule_path, schedule != "AIM Act (United States)"),
+    linewidth = 0.9
+  ) +
+  scale_colour_manual(values = schedule_colors, name = NULL) +
+  scale_linetype_manual(values = schedule_linetypes, name = NULL) +
+  scale_x_continuous(breaks = seq(2020, 2050, by = 5)) +
+  scale_y_continuous(
+    limits = c(0, 100),
+    breaks = seq(0, 100, by = 20),
+    labels = \(x) str_c(x, "%")
+  ) +
+  guides(colour = guide_legend(nrow = 2, byrow = TRUE)) +
+  labs(x = NULL, y = "Reduction from baseline") +
+  theme_hfc() +
+  theme(panel.grid.major.y = element_line(colour = "#DCE8F033", linewidth = 0.3))
+
+plot_to_svg(schedule_plot, width = 7.5, height = 5.4, id = "svg-schedule")
+```
+
+```{r}
+#| title: "Steps in each schedule"
+#| width: 40%
+
+schedule_steps <- schedules |>
+  summarise(
+    Steps = str_c(start_year, ": ", reduction_percent, "%", collapse = "; "),
+    .by = schedule
+  ) |>
+  rename(Schedule = schedule)
+
+html_table(schedule_steps)
+```
+
+## Row {.flow}
+
+### How the schedules relate
+
+The AIM Act schedule and the Kigali schedule for non-Article 5 (developed-country) parties reach the same 85% reduction in 2036. Most Article 5 (developing-country) parties are in Group 1 and begin with a freeze in 2024; a smaller group of Article 5 parties with high ambient temperatures, Group 2, freezes in 2028.
+
+Percentages are reductions from each party's own baseline, and the baseline years differ by group: 2011 to 2013 for non-Article 5 parties, 2020 to 2022 for Article 5 Group 1, and 2024 to 2026 for Article 5 Group 2. In the AIM Act the reduction is measured in exchange-value-weighted terms, which is why the exchange values on the other pages matter for compliance.
+
+# Data and sources
+
+## Row {.flow}
+
+```{r}
+#| title: "Download the data"
+#| width: 45%
+
+datasets <- tibble(
+  file = c(
+    "hfc_substances.csv",
+    "hfc_uses.csv",
+    "hfc_blends.csv",
+    "hfc_phasedown_schedules.csv",
+    "hfc_feedstocks.csv"
+  ),
+  description = c(
+    "Formulas, GWPs under AR4, AR5, and AR6, and lifetimes",
+    "Primary and secondary uses with an evidence flag",
+    "Compositions of common refrigerant blends",
+    "Reduction steps for the AIM Act and Kigali schedules",
+    "Feedstocks, catalysts, co-products, and byproducts"
+  ),
+  data = list(substances, uses, blends, schedules, feedstocks_raw)
+)
+
+datasets |>
+  transmute(
+    `Data file` = pmap(
+      list(data, file),
+      \(df, name) csv_download_link(df, name)
+    ),
+    Rows = map_int(data, nrow),
+    Contents = description
+  ) |>
+  html_table()
+```
+
+```{r}
+#| title: "Sources"
+#| width: 55%
+
+sources |>
+  mutate(
+    link_html = case_when(
+      is.na(url) ~ htmlEscape(source),
+      .default = str_c(
+        "<a href=\"", url, "\" target=\"_blank\" rel=\"noopener\">",
+        htmlEscape(source), "</a>"
+      )
+    )
+  ) |>
+  transmute(
+    Topic = topic,
+    Source = map(link_html, HTML)
+  ) |>
+  html_table()
+```
+
+## Row {.flow}
+
+### Notes on the data
+
+Exchange values and assessment-report GWPs come from the published tables listed above and were compared across more than one source. The use descriptions are a summary compiled for this dashboard, which is why each carries an evidence flag. Substances marked "limited documented use" (HFC-41, HFC-134, HFC-143, HFC-152, HFC-236cb, and HFC-236ea) are regulated because the AIM Act lists them, not because this dashboard found a significant commercial application.
+
+The pathway data come from the supplied feedstock file. Its last row is labeled "HFC-23b" and lists HCFC-22 as a co-product and HCFC-21 as a byproduct. This dashboard shows it under HFC-23 and keeps the original label visible on the card; please confirm against the original source what the "b" denotes.

@@ -1,0 +1,7 @@
+Final Product,Feedstock,Catalysts,Intermediate Products,Co-Products,Byproducts,Manufacturing Processes
+HFC-134a (1,1,1,2-Tetrafluoroethane),"CHCl=CCl2; CFC-113","Cr2O3/Zn; Cr2O3/Ni","HCFC-133a; CFC-113a; CFC-114a","HCFC-124; HFC-143a",HCl,"Catalytic vapor phase fluorination of trichloroethylene; Catalytic transformation of CFC-113"
+HFC-125 (Pentafluoroethane),CCl2=CCl2,Cr2O3,None,None,HCl,Gaseous phase fluorination of tetrachloroethylene
+HFC-32 (Difluoromethane),CH2Cl2,"AlF3/Cr2O3; Cr2O3/ZnO; SnCl4; Bi2O3-MnCl2; Al2O3-Cr2O3",None,None,HCl,Liquid-phase catalytic fluorination of dichloromethane
+HFC-152a (1,1-Difluoroethane),CH2=CHCl,"SnCl4; NaF; CsF; NH4F",HCFC-151a,None,HCl,Electrophilic hydrofluorination of chloroethylene
+HFC-245fa (Pentafluoropropane),HCC-240fa,Cr2O3/C,None,"HCFO-1233zd; HFC-244fa; HFO-1234ze",HCl,Liquid-phase catalytic fluorination of HCC-240fa
+HFC-23b,"CHCl3; HF",SbCl5,None,HCFC-22,HCFC-21,Catalytic fluorination

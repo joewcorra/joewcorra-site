@@ -1,0 +1,28 @@
+hfc,use_category,role,detail,evidence
+HFC-23,Electronics & specialty,primary,Semiconductor plasma etching,checked
+HFC-23,Refrigeration & air conditioning,secondary,Very low temperature refrigeration,checked
+HFC-32,Refrigeration & air conditioning,primary,Residential and light commercial air conditioning and heat pumps; also a component of R-410A,checked
+HFC-125,Refrigeration & air conditioning,primary,"Blend component (R-404A, R-410A, R-507A)",checked
+HFC-125,Fire suppression,secondary,Clean-agent fire suppression,unchecked
+HFC-134a,Refrigeration & air conditioning,primary,Mobile air conditioning and stationary refrigeration,checked
+HFC-134a,Aerosols & medical,secondary,Aerosol propellant,checked
+HFC-143a,Refrigeration & air conditioning,primary,"Blend component for commercial and low-temperature refrigeration (R-404A, R-507A)",checked
+HFC-152a,Aerosols & medical,primary,Aerosol propellant,unchecked
+HFC-152a,Foam blowing,secondary,Foam blowing agent,unchecked
+HFC-152a,Refrigeration & air conditioning,secondary,"Component of some lower-GWP refrigerant blends (for example R-444A)",checked
+HFC-227ea,Fire suppression,primary,Clean-agent fire suppression,unchecked
+HFC-227ea,Aerosols & medical,secondary,Metered-dose inhalers,unchecked
+HFC-227ea,Refrigeration & air conditioning,secondary,"Component of blends such as R-423A and R-442A",checked
+HFC-236fa,Fire suppression,primary,Fire suppression agent,unchecked
+HFC-245fa,Foam blowing,primary,Blowing agent for rigid polyurethane foam,checked
+HFC-245fa,Electronics & specialty,secondary,Working fluid for organic Rankine cycle power systems,checked
+HFC-365mfc,Foam blowing,primary,Blowing agent for polyurethane and phenolic foams,checked
+HFC-365mfc,Electronics & specialty,secondary,Blend component for solvents,checked
+HFC-245ca,Foam blowing,primary,Foam blowing agent with limited current use,unchecked
+HFC-43-10mee,Electronics & specialty,primary,Electronics cleaning solvent and heat-transfer fluid,unchecked
+HFC-41,Limited documented use,primary,No significant commercial application found in the sources reviewed,none found
+HFC-152,Limited documented use,primary,No significant commercial application found in the sources reviewed,none found
+HFC-134,Limited documented use,primary,No significant commercial application found in the sources reviewed,none found
+HFC-143,Limited documented use,primary,No significant commercial application found in the sources reviewed,none found
+HFC-236cb,Limited documented use,primary,No significant commercial application found in the sources reviewed,none found
+HFC-236ea,Limited documented use,primary,No significant commercial application found in the sources reviewed,none found

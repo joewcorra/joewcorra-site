@@ -33,7 +33,6 @@ page-layout: full
     <p style="margin-top:1.2rem;">
       <a href="projects.qmd">Projects</a> &nbsp;·&nbsp;
       <a href="publications.qmd">Publications</a> &nbsp;·&nbsp;
-      <a href="technical_writing.qmd">Technical Writing</a> &nbsp;·&nbsp;
       <a href="cv.qmd">CV</a> &nbsp;·&nbsp;
       <a href="mailto:joewcorra@gmail.com">Contact</a>
     </p>

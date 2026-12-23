@@ -1,0 +1,205 @@
+/*-- scss:defaults --*/
+
+// Palette shared with the standalone HFC infographic
+$hfc-bg-deep: #0B1929;
+$hfc-bg-mid:  #14283D;
+$hfc-sky:     #DCE8F0;
+$hfc-sky-dim: #8FA7BC;
+$hfc-teal:    #4FA9A0;
+$hfc-amber:   #E8A23D;
+$hfc-ember:   #D9483A;
+$hfc-steel:   #5B8DB8;
+$hfc-hairline: rgba(220, 232, 240, 0.14);
+
+// Bootstrap variables (bslib components read these too)
+$body-bg: $hfc-bg-deep;
+$body-color: $hfc-sky;
+$primary: $hfc-teal;
+$success: $hfc-teal;
+$info: $hfc-steel;
+$warning: $hfc-amber;
+$danger: $hfc-ember;
+$link-color: $hfc-teal;
+$card-bg: $hfc-bg-mid;
+$card-border-color: $hfc-hairline;
+$card-cap-bg: transparent;
+$card-cap-color: $hfc-sky;
+$navbar-bg: $hfc-bg-deep;
+$font-family-sans-serif: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+$font-family-monospace: "IBM Plex Mono", SFMono-Regular, Menlo, monospace;
+$headings-font-family: "Space Grotesk", "IBM Plex Sans", sans-serif;
+$web-font-path: false;
+
+/*-- scss:rules --*/
+
+html, body, #quarto-content, .quarto-dashboard-content {
+  background-color: $hfc-bg-deep;
+}
+
+body {
+  background-image:
+    radial-gradient(ellipse 900px 500px at 50% -10%, rgba(79, 169, 160, 0.10), transparent 60%),
+    linear-gradient(180deg, $hfc-bg-deep 0%, #0E1F31 45%, $hfc-bg-mid 100%);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+// ---- Value boxes ----
+.value-box-title { font-size: 0.9rem; }
+.value-box-value { font-size: clamp(1.5rem, 2.3vw, 2.2rem) !important; line-height: 1.15; }
+
+// Keeps multi-part card contents stacked and full width
+.card-stack { width: 100%; }
+
+.navbar {
+  border-bottom: 1px solid $hfc-hairline;
+  .navbar-title, .navbar-brand { font-family: $headings-font-family; font-weight: 600; }
+}
+
+.card {
+  border: 1px solid $hfc-hairline;
+  border-radius: 10px;
+}
+
+.card-header {
+  font-family: $headings-font-family;
+  font-weight: 600;
+  font-size: 1.05rem;
+  border-bottom: 1px solid $hfc-hairline;
+}
+
+// ---- Inline SVG plots ----
+.hfc-svg svg { width: 100%; height: auto; display: block; }
+
+// ---- Tables ----
+.table-wrap { overflow-x: auto; }
+.hfc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+  th {
+    font-family: $font-family-monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: $hfc-sky-dim;
+    font-weight: 500;
+    text-align: left;
+    padding: 6px 10px;
+    border-bottom: 1px solid $hfc-hairline;
+    white-space: nowrap;
+  }
+  td {
+    padding: 7px 10px;
+    border-bottom: 1px solid rgba(220, 232, 240, 0.07);
+    vertical-align: top;
+  }
+  td:first-child { white-space: nowrap; }
+  tbody tr:hover { background: rgba(220, 232, 240, 0.04); }
+  &.num-cols td:nth-child(n + 3),
+  &.num-cols th:nth-child(n + 3) { text-align: right; font-variant-numeric: tabular-nums; }
+  .swatch {
+    display: inline-block;
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    margin-right: 8px;
+  }
+}
+
+// ---- Chips ----
+.chip {
+  display: inline-block;
+  font-family: $font-family-monospace;
+  font-size: 0.72rem;
+  padding: 3px 9px;
+  border-radius: 20px;
+  margin: 0 5px 5px 0;
+  white-space: nowrap;
+  background: rgba(220, 232, 240, 0.06);
+  color: $hfc-sky-dim;
+  border: 1px solid $hfc-hairline;
+}
+.chip-feedstock { background: rgba(79, 169, 160, 0.15); color: $hfc-teal; border-color: rgba(79, 169, 160, 0.4); }
+.chip-coproduct { background: rgba(232, 162, 61, 0.15); color: $hfc-amber; border-color: rgba(232, 162, 61, 0.4); }
+.chip-byproduct { background: rgba(217, 72, 58, 0.15); color: $hfc-ember; border-color: rgba(217, 72, 58, 0.4); }
+.chip-regulated { box-shadow: 0 0 0 1.5px $hfc-sky; font-weight: 600; }
+.chip-ods { border-style: dashed; border-color: $hfc-sky-dim; }
+
+// ---- Cards for individual substances and pathways ----
+.use-heading {
+  font-family: $headings-font-family;
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 1.1rem 0 0.6rem;
+  padding-bottom: 6px;
+  border-bottom: 1px solid $hfc-hairline;
+  .use-count { margin-left: 8px; font-family: $font-family-monospace; font-size: 0.72rem; color: $hfc-sky-dim; font-weight: 400; }
+}
+.use-heading:first-child { margin-top: 0; }
+
+.substance-card {
+  background: rgba(220, 232, 240, 0.025);
+  border-top: 3px solid var(--tint, #{$hfc-teal});
+  .sc-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .sc-name { font-family: $font-family-monospace; font-weight: 600; font-size: 0.95rem; }
+  .sc-gwp {
+    font-family: $font-family-monospace;
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 20px;
+    color: $hfc-bg-deep;
+    background: var(--tint, #{$hfc-teal});
+  }
+  .sc-formula { font-family: $font-family-monospace; font-size: 0.74rem; color: $hfc-sky-dim; margin-bottom: 8px; }
+  .sc-use { font-size: 0.82rem; line-height: 1.45; }
+  .sc-also { margin: 8px 0 0; padding: 8px 0 0; border-top: 1px solid $hfc-hairline; list-style: none; font-size: 0.74rem; color: $hfc-sky-dim; li { margin-bottom: 3px; } }
+  .also-cat { color: $hfc-sky; font-weight: 500; }
+}
+
+.ev { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-left: 6px; vertical-align: middle; }
+.ev-checked { background: $hfc-teal; }
+.ev-unchecked { background: transparent; border: 1.5px solid $hfc-sky-dim; }
+.ev-none-found { background: $hfc-ember; opacity: 0.7; }
+
+.pathway-card {
+  background: rgba(220, 232, 240, 0.025);
+  .pw-name { font-family: $font-family-monospace; font-weight: 600; font-size: 1rem; margin-right: 10px; }
+  .pw-chem { font-size: 0.78rem; color: $hfc-sky-dim; font-weight: 400; font-family: $font-family-sans-serif; }
+  .pw-field { margin-bottom: 9px; }
+  .pw-label { font-family: $font-family-monospace; font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: $hfc-sky-dim; margin-bottom: 4px; }
+  .pw-process { font-size: 0.8rem; line-height: 1.5; color: $hfc-sky-dim; font-style: italic; margin: 10px 0 0; padding-top: 10px; border-top: 1px solid $hfc-hairline; }
+  .pw-note { font-size: 0.74rem; color: $hfc-amber; margin: 6px 0 0; }
+  .pw-note:empty { display: none; }
+}
+
+.legend-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 0.8rem; color: $hfc-sky-dim; margin-bottom: 8px; }
+
+.download-link { font-family: $font-family-monospace; font-size: 0.82rem; }
+
+.fine-print { font-size: 0.78rem; color: $hfc-sky-dim; line-height: 1.55; }
+
+// ---- Layout fixes for Quarto dashboards ----
+// Quarto marks nested elements as "fill" containers (flex columns), which stacks inline
+// content such as formulas and chips. Restore normal block flow for our own components.
+.sc-formula, .sc-use, .sc-also, .sc-name, .pw-field, .pw-label, .pw-process,
+.use-heading, .hfc-svg, .table-wrap, .card-stack, .fine-print {
+  display: block !important;
+  flex: none !important;
+}
+.sc-top, .legend-row {
+  display: flex !important;
+  flex-direction: row !important;
+  flex: none !important;
+}
+.legend-row { flex-wrap: wrap !important; }
+.sc-also:empty, .pw-note:empty { display: none !important; }
+
+// Rows size to their content instead of splitting the page height equally
+.dashboard-page > .bslib-grid {
+  grid-template-rows: none !important;
+  grid-auto-rows: auto !important;
+}
+
+// Tighter cell padding on wide numeric tables so every column fits
+.hfc-table.num-cols td, .hfc-table.num-cols th { padding-left: 0.4rem; padding-right: 0.4rem; }
